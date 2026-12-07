@@ -1,0 +1,220 @@
+[
+  {
+    "execution_id": "24",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:27.752Z",
+    "ms": 1023,
+    "lead": {
+      "name": "Megan Albright",
+      "city": "Dublin",
+      "valid": true,
+      "errors": []
+    },
+    "outcome": {
+      "lead_id": "RL-261204-1NHH",
+      "urgency": "emergency",
+      "service_type": "Burst / leaking pipe",
+      "value": "$500–$1,350",
+      "ai_source": "claude",
+      "actions": [
+        "slack:owner-alert",
+        "sms:on-call",
+        "sms:customer-reply"
+      ]
+    },
+    "path": [
+      "Lead form webhook (1 ms)",
+      "Validate & normalize (27 ms)",
+      "Valid lead? (3 ms)",
+      "Build Claude prompt (12 ms)",
+      "Claude: qualify lead (896 ms)",
+      "Read AI verdict (11 ms)",
+      "Route by urgency (1 ms)",
+      "Slack: page the owner (7 ms)",
+      "SMS: on-call tech (23 ms)",
+      "SMS: reply to customer (11 ms)",
+      "Summarize run (9 ms)",
+      "Log: run record (6 ms)",
+      "Reply 200 to form (4 ms)"
+    ]
+  },
+  {
+    "execution_id": "25",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:28.960Z",
+    "ms": 1360,
+    "lead": {
+      "name": "Darnell Hayes",
+      "city": "Westerville",
+      "valid": true,
+      "errors": []
+    },
+    "outcome": {
+      "lead_id": "RL-261204-QUUK",
+      "urgency": "standard",
+      "service_type": "Drain cleaning",
+      "value": "$149–$350",
+      "ai_source": "claude",
+      "actions": [
+        "crm:row-appended",
+        "email:customer-reply"
+      ]
+    },
+    "path": [
+      "Lead form webhook (1 ms)",
+      "Validate & normalize (9 ms)",
+      "Valid lead? (6 ms)",
+      "Build Claude prompt (24 ms)",
+      "Claude: qualify lead (1217 ms)",
+      "Read AI verdict (7 ms)",
+      "Route by urgency (2 ms)",
+      "CRM: append to Leads sheet (8 ms)",
+      "Email: reply to customer (31 ms)",
+      "Summarize run (9 ms)",
+      "Log: run record (10 ms)",
+      "Reply 200 to form (4 ms)"
+    ]
+  },
+  {
+    "execution_id": "26",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:30.450Z",
+    "ms": 1184,
+    "lead": {
+      "name": "Priya Raman",
+      "city": "Hilliard",
+      "valid": true,
+      "errors": []
+    },
+    "outcome": {
+      "lead_id": "RL-261204-E90G",
+      "urgency": "standard",
+      "service_type": "Water heater",
+      "value": "$1,400–$3,200",
+      "ai_source": "claude",
+      "actions": [
+        "crm:row-appended",
+        "email:customer-reply"
+      ]
+    },
+    "path": [
+      "Lead form webhook (1 ms)",
+      "Validate & normalize (9 ms)",
+      "Valid lead? (2 ms)",
+      "Build Claude prompt (12 ms)",
+      "Claude: qualify lead (1075 ms)",
+      "Read AI verdict (10 ms)",
+      "Route by urgency (3 ms)",
+      "CRM: append to Leads sheet (7 ms)",
+      "Email: reply to customer (19 ms)",
+      "Summarize run (10 ms)",
+      "Log: run record (13 ms)",
+      "Reply 200 to form (15 ms)"
+    ]
+  },
+  {
+    "execution_id": "27",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:32.142Z",
+    "ms": 3431,
+    "lead": {
+      "name": "Tom Kowalski",
+      "city": "Grove City",
+      "valid": true,
+      "errors": []
+    },
+    "outcome": {
+      "lead_id": "RL-261204-2X4A",
+      "urgency": "emergency",
+      "service_type": "Sewer backup",
+      "value": "$600–$3,650",
+      "ai_source": "claude",
+      "actions": [
+        "slack:owner-alert",
+        "sms:on-call",
+        "sms:customer-reply"
+      ]
+    },
+    "path": [
+      "Lead form webhook (0 ms)",
+      "Validate & normalize (14 ms)",
+      "Valid lead? (3 ms)",
+      "Build Claude prompt (12 ms)",
+      "Claude: qualify lead (3317 ms)",
+      "Read AI verdict (7 ms)",
+      "Route by urgency (2 ms)",
+      "Slack: page the owner (5 ms)",
+      "SMS: on-call tech (15 ms)",
+      "SMS: reply to customer (11 ms)",
+      "Summarize run (9 ms)",
+      "Log: run record (10 ms)",
+      "Reply 200 to form (4 ms)"
+    ]
+  },
+  {
+    "execution_id": "28",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:35.694Z",
+    "ms": 1038,
+    "lead": {
+      "name": "Elena Brooks",
+      "city": "Worthington",
+      "valid": true,
+      "errors": []
+    },
+    "outcome": {
+      "lead_id": "RL-261204-67T1",
+      "urgency": "standard",
+      "service_type": "Fixture install",
+      "value": "$300–$900",
+      "ai_source": "claude",
+      "actions": [
+        "crm:row-appended",
+        "email:customer-reply"
+      ]
+    },
+    "path": [
+      "Lead form webhook (0 ms)",
+      "Validate & normalize (9 ms)",
+      "Valid lead? (2 ms)",
+      "Build Claude prompt (6 ms)",
+      "Claude: qualify lead (949 ms)",
+      "Read AI verdict (7 ms)",
+      "Route by urgency (1 ms)",
+      "CRM: append to Leads sheet (6 ms)",
+      "Email: reply to customer (15 ms)",
+      "Summarize run (12 ms)",
+      "Log: run record (8 ms)",
+      "Reply 200 to form (5 ms)"
+    ]
+  },
+  {
+    "execution_id": "29",
+    "status": "success",
+    "mode": "webhook",
+    "started": "2026-12-04T19:49:36.816Z",
+    "ms": 22,
+    "lead": {
+      "name": "J",
+      "city": "Columbus",
+      "valid": false,
+      "errors": [
+        "phone must be a 10-digit US number",
+        "a valid email is required",
+        "describe the problem in a sentence or two"
+      ]
+    },
+    "outcome": "rejected (422)",
+    "path": [
+      "Lead form webhook (0 ms)",
+      "Validate & normalize (8 ms)",
+      "Valid lead? (3 ms)",
+      "Reply 422: fix fields (2 ms)"
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+lead 1  1.10s  {"ok":true,"lead_id":"RL-261204-1NHH","urgency":"emergency","service_type":"Burst / leaking pipe","message":"Thanks Megan. Our on-call tech has been paged and will call you within 10 minutes.","elapsed_ms":975}
+lead 2  1.47s  {"ok":true,"lead_id":"RL-261204-QUUK","urgency":"standard","service_type":"Drain cleaning","message":"Thanks Darnell. Check your inbox; a dispatcher will call you today to set a time.","elapsed_ms":1315}
+lead 3  1.24s  {"ok":true,"lead_id":"RL-261204-E90G","urgency":"standard","service_type":"Water heater","message":"Thanks Priya. Check your inbox; a dispatcher will call you today to set a time.","elapsed_ms":1139}
+lead 4  3.79s  {"ok":true,"lead_id":"RL-261204-2X4A","urgency":"emergency","service_type":"Sewer backup","message":"Thanks Tom. Our on-call tech has been paged and will call you within 10 minutes.","elapsed_ms":3383}
+lead 5  1.11s  {"ok":true,"lead_id":"RL-261204-67T1","urgency":"standard","service_type":"Fixture install","message":"Thanks Elena. Check your inbox; a dispatcher will call you today to set a time.","elapsed_ms":998}
+invalid  {"ok":false,"errors":["phone must be a 10-digit US number","a valid email is required","describe the problem in a sentence or two"]} HTTP 422
