@@ -130,7 +130,7 @@ Workflows → Import from file → `workflow.json`, then `error-workflow.json`. 
 ## Limits
 
 - The triage and the replies have only been produced by the stand-in. There is no eval set here; the model's accuracy on real leads is unmeasured.
-- The emergency lane is sequential: Slack, then the tech's text, then the customer's. If Slack is down after its retries, the texts do not go. Sending the tech's text first, or the three in parallel, is a small change.
+- The emergency lane is sequential: Slack, then the tech's text, then the customer's. If Slack is down after its retries, the texts do not go, and the form gets an HTTP 500 instead of a confirmation (the CI outage test shows both). Sending the tech's text first, the three in parallel, and a fallback confirmation on the error path are small changes.
 - The error workflow alerts through the same Slack webhook, so a Slack outage also silences the alert. In production, send it somewhere else too (an email or a text).
 - A retried Twilio or email send after a timeout can deliver twice; neither call carries an idempotency key.
 - The webhook has no authentication, only the honeypot. In production, put the form behind a CAPTCHA (Cloudflare Turnstile, reCAPTCHA) and check its token in the Validate node, or add a header secret.
