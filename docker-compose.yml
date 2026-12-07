@@ -1,0 +1,36 @@
+# n8n + Mailpit (SMTP catcher), the same two containers scripts/up.sh starts.
+# The stand-in services run on the host: node standins/server.mjs
+services:
+  n8n:
+    image: n8nio/n8n:3.4.4
+    container_name: ridgeline-n8n
+    ports: ["5688:5678"]
+    environment:
+      - GENERIC_TIMEZONE=America/New_York
+      - TZ=America/New_York
+      - WEBHOOK_URL=http://localhost:5688/
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_SECURE_COOKIE=false
+      # Points at the local stand-in. With a real key: AI_BASE_URL=https://api.anthropic.com
+      - ANTHROPIC_BASE_URL=${AI_BASE_URL:-http://host.docker.internal:4710}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-haiku-5-5}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-http://host.docker.internal:4710/slack/services/T0000000/B0000000/placeholder}
+      - TWILIO_API_BASE=${TWILIO_API_BASE:-http://host.docker.internal:4710/twilio}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-placeholder}
+      - TWILIO_FROM=${TWILIO_FROM:-+16145550100}
+      - OWNER_MOBILE=${OWNER_MOBILE:-+16145550199}
+      - SHEETS_API_BASE=${SHEETS_API_BASE:-http://host.docker.internal:4710/sheets}
+      - CRM_SHEET_ID=${CRM_SHEET_ID:-1RidgelineLeadsSheetPlaceholder}
+      - RUN_LOG_URL=${RUN_LOG_URL:-http://host.docker.internal:4710/log}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["n8n_data:/home/node/.n8n"]
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    container_name: ridgeline-mailpit
+    ports: ["8725:8025"]
+volumes:
+  n8n_data:

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "Megan Albright",
+    "phone": "614-555-0187",
+    "email": "megan.albright@example.com",
+    "address": "5821 Brand Rd",
+    "city": "Dublin",
+    "zip": "43016",
+    "service": "Leak / burst pipe",
+    "preferred_time": "ASAP",
+    "message": "A pipe burst in the basement ceiling and water is pouring onto the furnace. I shut the main off but it's still dripping and the carpet is soaked."
+  },
+  {
+    "name": "Darnell Hayes",
+    "phone": "(614) 555-0123",
+    "email": "dhayes@example.com",
+    "address": "88 N State St",
+    "city": "westerville",
+    "zip": "43081",
+    "service": "Drain cleaning",
+    "preferred_time": "Saturday morning",
+    "message": "Kitchen sink has been a slow drain for about a week. Tried baking soda and a plunger, still drains slow and smells a bit."
+  },
+  {
+    "name": "Priya Raman",
+    "phone": "+1 614 555 0164",
+    "email": "Priya.Raman@Example.com",
+    "address": "4410 Cosgray Rd",
+    "city": "Hilliard",
+    "zip": "43026",
+    "service": "Water heater",
+    "preferred_time": "Weekday after 3pm",
+    "message": "Our water heater is 14 years old and we're getting rust-colored hot water. Would like a quote to replace it, open to tankless."
+  },
+  {
+    "name": "Tom Kowalski",
+    "phone": "6145550111",
+    "email": "tkowalski@example.com",
+    "address": "3150 Southwest Blvd",
+    "city": "Grove City",
+    "zip": "43123",
+    "service": "Sewer / main line",
+    "preferred_time": "",
+    "message": "Sewage is backing up into the basement floor drain and the toilets gurgle when we run the washer. Need someone tonight if possible."
+  },
+  {
+    "name": "Elena Brooks",
+    "phone": "614.555.0175",
+    "email": "elena.brooks@example.com",
+    "address": "640 High St",
+    "city": "Worthington",
+    "zip": "43085",
+    "service": "Fixture install",
+    "preferred_time": "Next two weeks",
+    "message": "Finishing a bathroom remodel. Need a new double vanity installed with two faucets, plus swapping the old toilet for one we already bought."
+  }
+]
