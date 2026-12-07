@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every script parses
+        run: |
+          for f in scripts/*.mjs scripts/lib/*.mjs standins/*.mjs; do node --check "$f"; done
+          for f in scripts/*.sh; do bash -n "$f"; done
+      - name: workflow.json and error-workflow.json are what scripts/build-workflow.mjs builds
+        run: node scripts/build-workflow.mjs --check
+      - name: The workflow's code and expressions, run against the stand-ins
+        run: node scripts/check.mjs
+
+  stack:
+    # The real stack: n8n 3.4.4 and Mailpit in Docker, the stand-ins on the host, and the
+    # five sample leads plus the invalid one sent to the live webhook.
+    runs-on: ubuntu-24.04
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ./scripts/up.sh
+      - run: node scripts/provision.mjs
+      - name: Five leads answered, one rejected
+        run: |
+          ./scripts/fire-leads.sh | tee out/fire.txt
+          test "$(grep -c '"ok":true' out/fire.txt)" = 5
+          grep -q 'HTTP 422' out/fire.txt
+      - name: Two emergencies paged, three customers emailed, five runs logged
+        run: |
+          node --input-type=module -e '
+            const s = await (await fetch("http://localhost:4710/api/state")).json();
+            const mail = await (await fetch("http://localhost:8725/api/v1/messages")).json();
+            const got = { alerts: s.alerts.length, sms: s.sms.length, crm: s.crm.length, logs: s.logs.length, emails: mail.messages.length, ai: s.ai.map((c) => c.status).join(",") };
+            console.log(got);
+            const want = { alerts: 2, sms: 4, crm: 3, logs: 5, emails: 3, ai: "200,200,200,529,200,200" };
+            for (const k of Object.keys(want)) if (got[k] !== want[k]) { console.error(`${k}: expected ${want[k]}, got ${got[k]}`); process.exit(1); }
+          '
+      - name: Every execution succeeded
+        run: |
+          node scripts/export-executions.mjs | tee out/executions.txt
+          test "$(grep -c ' success ' out/executions.txt)" = 6
+      - name: Slack down during an emergency, so the error workflow alerts the owner
+        run: |
+          curl -s -X POST localhost:4710/_chaos -d '{"failSlack":3}'
+          node -e 'process.stdout.write(JSON.stringify(require("./samples/leads.json")[0]))' > out/lead.json
+          curl -s --max-time 60 -o /dev/null -w 'the form got HTTP %{http_code}\n' -X POST localhost:5688/webhook/ridgeline-lead -H 'content-type: application/json' -d @out/lead.json || true
+          for _ in $(seq 1 30); do
+            if curl -s localhost:4710/api/state | grep -o '"text":"n8n run failed[^"]*'; then exit 0; fi
+            sleep 1
+          done
+          echo 'no alert from the error workflow'; exit 1
+      - if: failure()
+        run: docker logs ridgeline-n8n 2>&1 | tail -100; cat out/standins.log
+      - if: always()
+        run: ./scripts/down.sh --purge
