@@ -1,0 +1,19 @@
+{
+  "name": "n8n-lead-automation",
+  "version": "1.0.0",
+  "description": "n8n workflow that answers a plumber's website leads in about a second: Claude triages each one, emergencies page the owner and the on-call tech, routine jobs get a CRM row and an email reply.",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/build-workflow.mjs --check && node scripts/check.mjs",
+    "build": "node scripts/build-workflow.mjs",
+    "up": "./scripts/up.sh",
+    "provision": "node scripts/provision.mjs",
+    "leads": "./scripts/fire-leads.sh",
+    "export": "node scripts/export-executions.mjs",
+    "down": "./scripts/down.sh"
+  }
+}

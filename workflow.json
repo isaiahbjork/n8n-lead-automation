@@ -1,0 +1,729 @@
+{
+  "name": "Ridgeline · Website lead → qualified job",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Ridgeline Plumbing & Drain · website lead to booked job in under a minute\nA form submission is checked, qualified by Claude, and routed: emergencies page the owner and the on-call tech by Slack and SMS; standard jobs land in the CRM sheet and get a personal email reply. Every run is logged. Typical run: 1–3 s.",
+        "width": 3260,
+        "height": 150,
+        "color": 7
+      },
+      "id": "428dc2c9-4ef6-f8c7-5bd3-59ba0c17f189",
+      "name": "Note: Ridgeline Plumbing & Drain · website lead to booked job in under a minute",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Capture\nThe website form POSTs JSON here.\n\nAnswers the form itself (Respond to Webhook), so the visitor sees a real confirmation.",
+        "width": 300,
+        "height": 620,
+        "color": 5
+      },
+      "id": "c826fc37-74ba-3b5c-7103-dc8e4441bc19",
+      "name": "Note: 1 · Capture",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Validate\nTrims and title-cases names, turns phones into +1 E.164, checks email, flags the service area, drops honeypot spam.\n\nBad input gets a 422 with the reason; nothing downstream runs.",
+        "width": 640,
+        "height": 620,
+        "color": 5
+      },
+      "id": "f43d0a68-1a18-7159-d277-f6c83e6c8d33",
+      "name": "Note: 2 · Validate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Qualify with Claude\nClaude (Haiku 5.5) returns urgency, service type, a job value band, a one-line summary and a drafted reply, forced into JSON by tool use.\n\n**3 tries, 2 s apart.** If the API is still down, the error output hands the lead to plain rule-based triage, so no lead is lost.",
+        "width": 640,
+        "height": 620,
+        "color": 6
+      },
+      "id": "be14aa97-80f3-1b78-ae27-097c39c1b5aa",
+      "name": "Note: 3 · Qualify with Claude",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        860,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4 · Route and act\n**Emergency** → Slack alert to the owner, SMS to the on-call tech (Twilio), SMS reply to the customer.\n\n**Standard** → new row in the Leads sheet (Google Sheets API), branded email reply (SMTP).\n\nEvery outbound call retries 3×.",
+        "width": 940,
+        "height": 620,
+        "color": 4
+      },
+      "id": "dcdc122d-3acf-55a8-f672-b8c393b739aa",
+      "name": "Note: 4 · Route and act",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5 · Log and confirm\nWrites a run record (lead, route, AI source, elapsed ms) and returns the confirmation to the form.\n\nAnything that still fails triggers the **Error alert** workflow.",
+        "width": 660,
+        "height": 620,
+        "color": 2
+      },
+      "id": "77b60cc3-a18d-b582-941a-a65252a05edb",
+      "name": "Note: 5 · Log and confirm",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ridgeline-lead",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "23ed823d-c288-f264-42f8-1ce2e3f04c32",
+      "name": "Lead form webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "6a0c3f8e-7c1b-4a4e-9d55-2b1f0e5c9a11"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Turn whatever the website form sends into one clean lead record.\nconst AREA = ['Columbus', 'Dublin', 'Westerville', 'Hilliard', 'Grove City', 'Worthington'];\nconst clean = s => String(s ?? '').replace(/\\s+/g, ' ').trim();\nconst title = s => clean(s).toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());\n\nconst b = $json.body ?? $json;\nconst name = clean(b.name || [b.first_name, b.last_name].filter(Boolean).join(' '));\nconst [first = '', ...rest] = name.split(' ');\nconst digits = clean(b.phone).replace(/\\D/g, '').replace(/^1(?=\\d{10}$)/, '');\nconst email = clean(b.email).toLowerCase();\nconst city = title(b.city);\nconst message = clean(b.message);\n\nconst errors = [];\nif (clean(b.company_website)) errors.push('spam: honeypot field was filled');\nif (!name) errors.push('name is required');\nif (digits.length !== 10) errors.push('phone must be a 10-digit US number');\nif (!/^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$/.test(email)) errors.push('a valid email is required');\nif (message.length < 10) errors.push('describe the problem in a sentence or two');\n\nconst stamp = new Date();\nreturn {\n  json: {\n    valid: errors.length === 0,\n    errors,\n    lead_id: 'RL-' + stamp.toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),\n    received_at: stamp.toISOString(),\n    started_ms: stamp.getTime(),\n    name: title(name),\n    first_name: title(first),\n    last_name: title(rest.join(' ')),\n    phone: digits ? '+1' + digits : '',\n    phone_display: digits.length === 10 ? '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6) : '',\n    email,\n    address: clean(b.address),\n    city,\n    zip: clean(b.zip).slice(0, 5),\n    in_service_area: AREA.includes(city),\n    service_requested: clean(b.service),\n    preferred_time: clean(b.preferred_time),\n    message,\n    source: clean(b.source) || 'website form',\n  },\n};"
+      },
+      "id": "a78d3501-a9fa-97f9-efd6-5cd499877794",
+      "name": "Validate & normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "30b64aa3-14dd-37ad-f131-095cf985a77f",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "04f3ec48-76a8-efd7-a048-87dde010b916",
+      "name": "Valid lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, errors: $json.errors }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "66911a76-539b-ad19-bf6c-e4cba11104a5",
+      "name": "Reply 422: fix fields",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The prompt and the output schema for Claude. Tool use forces a strict JSON shape.\nconst lead = $json;\nconst system = [\n  'You triage inbound leads for Ridgeline Plumbing & Drain, a local plumber in Columbus, OH.',\n  'Service area: Columbus, Dublin, Westerville, Hilliard, Grove City, Worthington.',\n  'Hours: Mon-Fri 7a-6p, Sat 8a-2p, 24/7 emergencies. Phone (614) 555-0142.',\n  'Pricing facts you may quote: $89 diagnostic fee, waived with repair. Drain cleaning from $149. After-hours visits add $150.',\n  'Emergency means active water damage, sewage in the home, no water at all, a burst or split pipe, or a gas smell. Everything else is standard.',\n  'Estimate the job value band from the description using typical Columbus residential prices.',\n  'Draft the first reply to the customer: warm, plain, 2-4 sentences, use their first name, refer to their actual problem,',\n  'say what happens next and when. Never promise an exact price or arrival time. No exclamation marks, no emoji.',\n].join('\\n');\n\nconst tool = {\n  name: 'qualify_lead',\n  description: 'Record the triage decision for one plumbing lead.',\n  input_schema: {\n    type: 'object',\n    required: ['urgency', 'service_type', 'job_value_band', 'confidence', 'summary', 'reply_draft'],\n    properties: {\n      urgency: { type: 'string', enum: ['emergency', 'standard'] },\n      service_type: { type: 'string', description: 'e.g. Drain cleaning, Water heater, Burst / leaking pipe, Sewer backup, Fixture install, Sump pump, Leak repair, General plumbing' },\n      job_value_band: { type: 'string', description: 'Dollar range, e.g. $149–$350' },\n      confidence: { type: 'number', minimum: 0, maximum: 1 },\n      summary: { type: 'string', description: 'One line for the owner' },\n      in_service_area: { type: 'boolean' },\n      reply_draft: { type: 'string' },\n    },\n  },\n};\n\nreturn {\n  json: {\n    ...lead,\n    request: {\n      model: $env.ANTHROPIC_MODEL || 'claude-haiku-5-5',\n      max_tokens: 800,\n      system,\n      tools: [tool],\n      tool_choice: { type: 'tool', name: 'qualify_lead' },\n      messages: [{\n        role: 'user',\n        content: [{ type: 'text', text: 'Qualify this lead.\\n<lead>' + JSON.stringify({\n          lead_id: lead.lead_id, first_name: lead.first_name, city: lead.city, in_service_area: lead.in_service_area,\n          service_requested: lead.service_requested, preferred_time: lead.preferred_time, message: lead.message,\n          received_at: lead.received_at,\n        }) + '</lead>' }],\n      }],\n    },\n  },\n};"
+      },
+      "id": "f03d8363-c3b9-de95-e836-46382194df45",
+      "name": "Build Claude prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "1cc40310-6ab3-31a2-2eb0-d890fb2268a5",
+      "name": "Claude: qualify lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Merge Claude's verdict back onto the lead.\nconst lead = { ...$('Build Claude prompt').item.json };\ndelete lead.request;\nconst call = ($json.content || []).find(c => c.type === 'tool_use' && c.name === 'qualify_lead');\nif (!call) throw new Error('Claude did not return a qualify_lead call');\nconst v = call.input;\nreturn {\n  json: {\n    ...lead,\n    urgency: v.urgency === 'emergency' ? 'emergency' : 'standard',\n    service_type: v.service_type,\n    job_value_band: v.job_value_band,\n    confidence: v.confidence,\n    summary: v.summary,\n    reply_draft: v.reply_draft,\n    ai_source: 'claude',\n    ai_model: $json.model,\n    ai_tokens: ($json.usage?.input_tokens ?? 0) + ($json.usage?.output_tokens ?? 0),\n  },\n};"
+      },
+      "id": "bbc9aa33-4bd7-53c8-a3ac-68d2e5cfdfb1",
+      "name": "Read AI verdict",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Claude unreachable after 3 tries: triage with plain rules so no lead is dropped.\nconst lead = { ...$('Build Claude prompt').item.json };\ndelete lead.request;\nconst text = (lead.service_requested + ' ' + lead.message).toLowerCase();\nconst emergency = /(burst|flood|sewage|backing up|water everywhere|no water|gas)/.test(text);\nreturn {\n  json: {\n    ...lead,\n    urgency: emergency ? 'emergency' : 'standard',\n    service_type: lead.service_requested || 'General plumbing',\n    job_value_band: 'needs review',\n    confidence: 0.5,\n    summary: 'Rule-based triage (AI unavailable): ' + lead.message.slice(0, 90),\n    reply_draft: 'Hi ' + lead.first_name + ', thanks for contacting Ridgeline Plumbing & Drain. ' +\n      (emergency ? 'We are paging our on-call tech now and will call you within 10 minutes.' : 'A dispatcher will call you today to set up a time.') +\n      ' You can reach us any time at (614) 555-0142.',\n    ai_source: 'rules-fallback',\n    ai_error: $json.error?.message ?? 'unknown',\n  },\n};"
+      },
+      "id": "4883748c-b559-c09a-0395-49942812974f",
+      "name": "Fallback: rule triage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "eeb7aa5a-65a5-8c3b-d5d8-fc9ca41cacb9",
+                    "leftValue": "={{ $json.urgency }}",
+                    "rightValue": "emergency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Emergency"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "85579bde-203a-1ce8-0de4-0240122bfb3b",
+                    "leftValue": "={{ $json.urgency }}",
+                    "rightValue": "standard",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Standard"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 1
+        }
+      },
+      "id": "e8f23e69-0263-d88b-7bdf-295bff152f96",
+      "name": "Route by urgency",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1600,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  text: 'EMERGENCY lead ' + $json.lead_id + ': ' + $json.service_type + ' in ' + $json.city,\n  blocks: [\n    { type: 'header', text: { type: 'plain_text', text: 'Emergency: ' + $json.service_type + ' · ' + $json.city } },\n    { type: 'section', fields: [\n      { type: 'mrkdwn', text: '*Customer*\\n' + $json.name + ' · ' + $json.phone_display },\n      { type: 'mrkdwn', text: '*Address*\\n' + $json.address + ', ' + $json.city },\n      { type: 'mrkdwn', text: '*Est. value*\\n' + $json.job_value_band },\n      { type: 'mrkdwn', text: '*Lead*\\n' + $json.lead_id }\n    ] },\n    { type: 'section', text: { type: 'mrkdwn', text: '> ' + $json.message } },\n    { type: 'context', elements: [ { type: 'mrkdwn', text: 'AI: ' + $json.summary } ] }\n  ]\n}) }}",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "9f3041e8-faaa-f5e3-2a16-61e549f6a661",
+      "name": "Slack: page the owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TWILIO_API_BASE + '/2010-04-01/Accounts/' + $env.TWILIO_ACCOUNT_SID + '/Messages.json' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $env.OWNER_MOBILE }}"
+            },
+            {
+              "name": "From",
+              "value": "={{ $env.TWILIO_FROM }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ 'RIDGELINE EMERGENCY ' + $('Route by urgency').item.json.lead_id + ': ' + $('Route by urgency').item.json.service_type + ', ' + $('Route by urgency').item.json.address + ', ' + $('Route by urgency').item.json.city + '. Call ' + $('Route by urgency').item.json.phone_display + ' now.' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "ba9940a8-1884-58a3-bb22-e8847b37b1ff",
+      "name": "SMS: on-call tech",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2080,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TWILIO_API_BASE + '/2010-04-01/Accounts/' + $env.TWILIO_ACCOUNT_SID + '/Messages.json' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $('Route by urgency').item.json.phone }}"
+            },
+            {
+              "name": "From",
+              "value": "={{ $env.TWILIO_FROM }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $('Route by urgency').item.json.reply_draft }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "188f7938-3f3e-2c95-6b2b-18dcb614b32a",
+      "name": "SMS: reply to customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2300,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[\n  $json.received_at, $json.lead_id, $json.name, $json.phone_display, $json.email, $json.city,\n  $json.service_type, $json.job_value_band, $json.preferred_time, $json.summary, 'New', $json.ai_source\n]] }) }}",
+        "url": "={{ $env.SHEETS_API_BASE + '/v4/spreadsheets/' + $env.CRM_SHEET_ID + '/values/Leads!A1:append?valueInputOption=USER_ENTERED' }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "de77eb4c-e585-a88f-eb07-16671fa4a1c1",
+      "name": "CRM: append to Leads sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1860,
+        460
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "fromEmail": "Ridgeline Plumbing & Drain <hello@ridgelineplumbing.test>",
+        "toEmail": "={{ $('Route by urgency').item.json.name + ' <' + $('Route by urgency').item.json.email + '>' }}",
+        "subject": "={{ 'Re: your ' + $('Route by urgency').item.json.service_type.toLowerCase() + ' request, ' + $('Route by urgency').item.json.first_name }}",
+        "emailFormat": "html",
+        "html": "=<div style=\"background:#F6F3EE;padding:28px 0;font-family:Helvetica,Arial,sans-serif;color:#1B2431\">\n<table role=\"presentation\" width=\"560\" align=\"center\" style=\"background:#ffffff;border-radius:10px;border:1px solid #E6E0D6;border-collapse:separate\">\n<tr><td style=\"background:#14233A;border-radius:10px 10px 0 0;padding:18px 28px;color:#ffffff;font-size:16px;font-weight:bold;letter-spacing:.2px\">Ridgeline Plumbing &amp; Drain<span style=\"color:#C7834B;font-weight:normal\"> · Columbus, OH</span></td></tr>\n<tr><td style=\"padding:26px 28px 8px;font-size:15px;line-height:1.6\">{{ $('Route by urgency').item.json.reply_draft }}</td></tr>\n<tr><td style=\"padding:8px 28px 0\">\n<table role=\"presentation\" width=\"100%\" style=\"background:#F6F3EE;border-radius:8px;font-size:13px;line-height:1.7\"><tr><td style=\"padding:14px 16px\">\n<b>Your request</b> · {{ $('Route by urgency').item.json.lead_id }}<br>\nService: {{ $('Route by urgency').item.json.service_type }}<br>\nAddress: {{ $('Route by urgency').item.json.address }}, {{ $('Route by urgency').item.json.city }}<br>\nTypical range for this job: {{ $('Route by urgency').item.json.job_value_band }}<br>\n$89 diagnostic, waived when we do the repair.\n</td></tr></table></td></tr>\n<tr><td style=\"padding:20px 28px 26px;font-size:13px;color:#5B6574\">Reply to this email or call <b style=\"color:#14233A\">(614) 555-0142</b>. Mon–Fri 7a–6p, Sat 8a–2p, emergencies 24/7.</td></tr>\n</table></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b5bd1444-c95a-2b48-eea7-a97441feeb98",
+      "name": "Email: reply to customer",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        460
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// One line per lead for the run log, plus the time from form submit to done.\nconst l = $('Route by urgency').item.json;\nconst ms = Date.now() - l.started_ms;\nreturn {\n  json: {\n    lead_id: l.lead_id,\n    name: l.name,\n    city: l.city,\n    urgency: l.urgency,\n    service_type: l.service_type,\n    job_value_band: l.job_value_band,\n    ai_source: l.ai_source,\n    actions: l.urgency === 'emergency'\n      ? ['slack:owner-alert', 'sms:on-call', 'sms:customer-reply']\n      : ['crm:row-appended', 'email:customer-reply'],\n    elapsed_ms: ms,\n    first_name: l.first_name,\n    execution_id: $execution.id,\n  },\n};"
+      },
+      "id": "ed0ec285-812b-8745-1c27-71de67e0c686",
+      "name": "Summarize run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "url": "={{ $env.RUN_LOG_URL }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "cf929b31-07eb-391b-bb9b-2574dda400d6",
+      "name": "Log: run record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  ok: true,\n  lead_id: $('Summarize run').item.json.lead_id,\n  urgency: $('Summarize run').item.json.urgency,\n  service_type: $('Summarize run').item.json.service_type,\n  message: $('Summarize run').item.json.urgency === 'emergency'\n    ? 'Thanks ' + $('Summarize run').item.json.first_name + '. Our on-call tech has been paged and will call you within 10 minutes.'\n    : 'Thanks ' + $('Summarize run').item.json.first_name + '. Check your inbox; a dispatcher will call you today to set a time.',\n  elapsed_ms: $('Summarize run').item.json.elapsed_ms\n}) }}",
+        "options": {}
+      },
+      "id": "9d747500-c1b6-7448-c115-a4e590ab5773",
+      "name": "Reply 200 to form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3000,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Lead form webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & normalize": {
+      "main": [
+        [
+          {
+            "node": "Valid lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid lead?": {
+      "main": [
+        [
+          {
+            "node": "Build Claude prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply 422: fix fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude: qualify lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: qualify lead": {
+      "main": [
+        [
+          {
+            "node": "Read AI verdict",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback: rule triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI verdict": {
+      "main": [
+        [
+          {
+            "node": "Route by urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback: rule triage": {
+      "main": [
+        [
+          {
+            "node": "Route by urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by urgency": {
+      "main": [
+        [
+          {
+            "node": "Slack: page the owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CRM: append to Leads sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: page the owner": {
+      "main": [
+        [
+          {
+            "node": "SMS: on-call tech",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS: on-call tech": {
+      "main": [
+        [
+          {
+            "node": "SMS: reply to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS: reply to customer": {
+      "main": [
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM: append to Leads sheet": {
+      "main": [
+        [
+          {
+            "node": "Email: reply to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email: reply to customer": {
+      "main": [
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize run": {
+      "main": [
+        [
+          {
+            "node": "Log: run record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: run record": {
+      "main": [
+        [
+          {
+            "node": "Reply 200 to form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "timezone": "America/New_York"
+  },
+  "pinData": {}
+}

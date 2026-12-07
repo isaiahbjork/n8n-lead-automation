@@ -1,0 +1,53 @@
+{
+  "name": "Ridgeline · Error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "dfba31d3-4b20-ad2a-5d0a-ca7c28eee48a",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'n8n run failed: ' + $json.workflow.name + ' at \"' + $json.execution.lastNodeExecuted + '\": ' + $json.execution.error.message + ' (' + $json.execution.url + ')' }) }}",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}"
+      },
+      "id": "e6260848-a827-d91d-3038-f80d468097f7",
+      "name": "Slack: tell the owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Slack: tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

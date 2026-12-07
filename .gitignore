@@ -1,0 +1,9 @@
+.env
+.DS_Store
+node_modules/
+out/
+standins/run-log.jsonl
+# capture scripts' working files
+video-out/
+raw/
+state.json
