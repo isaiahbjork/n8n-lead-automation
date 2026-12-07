@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ridgeline Plumbing &amp; Drain · request service</title>
+<style>
+  @font-face { font-family: "InterTight"; src: local("Inter Tight"), local("InterTight"); }
+  :root {
+    --navy: #14233A; --navy-2: #1E3150; --copper: #C7834B; --copper-2: #B06E37;
+    --paper: #F6F3EE; --line: #E4DED3; --ink: #1B2431; --mute: #5E6878; --ok: #2F7D5B; --red: #B4412F;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.45 "Inter Tight", "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #0E0E10; }
+  .app { display: grid; grid-template-columns: 820px 1fr; height: 100vh; gap: 0; }
+
+  /* ---------- left: the plumber's website ---------- */
+  .site { background: var(--paper); display: flex; flex-direction: column; overflow: hidden; }
+  .bar { height: 38px; background: #E9E4DB; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #CFC7BA; display: block; }
+  .bar .url { margin-left: 14px; flex: 1; height: 24px; border-radius: 6px; background: #F7F4EF; font-size: 12.5px; color: var(--mute); display: flex; align-items: center; padding: 0 10px; }
+  .nav { background: var(--navy); color: #fff; padding: 18px 40px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .1px; font-size: 18px; }
+  .brand svg { display: block; }
+  .nav .call { font-size: 14px; color: #D9DEE6; }
+  .nav .call b { color: #fff; font-size: 16px; margin-left: 6px; }
+  .hero { padding: 34px 40px 0; }
+  .hero h1 { font-size: 34px; line-height: 1.12; margin: 0 0 8px; color: var(--navy); letter-spacing: -.4px; }
+  .hero p { margin: 0; color: var(--mute); max-width: 600px; }
+  form { margin: 24px 40px 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; box-shadow: 0 1px 0 rgba(20,35,58,.04), 0 12px 30px -18px rgba(20,35,58,.25); }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--navy); }
+  label.wide { grid-column: span 2; }
+  input, select, textarea { font: inherit; font-size: 15px; color: var(--ink); border: 1px solid #D8D1C4; border-radius: 8px; padding: 10px 12px; background: #FDFCFA; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--copper); box-shadow: 0 0 0 3px rgba(199,131,75,.18); }
+  textarea { resize: none; height: 92px; }
+  .hp { position: absolute; left: -9999px; }
+  .actions { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .actions small { color: var(--mute); font-size: 12.5px; }
+  button { font: inherit; font-weight: 650; background: var(--copper); color: #fff; border: 0; border-radius: 8px; padding: 12px 22px; cursor: pointer; }
+  button:hover { background: var(--copper-2); }
+  button[disabled] { opacity: .7; }
+  .confirm { margin: 16px 40px 0; border-radius: 10px; padding: 14px 18px; background: #EAF3EE; border: 1px solid #C8E0D3; color: #1F5B41; display: none; }
+  .confirm.show { display: block; animation: pop .35s ease-out; }
+  .confirm .meta { font-size: 12.5px; color: #3C7A5E; margin-top: 4px; }
+  .trust { margin: auto 40px 26px; display: flex; gap: 26px; font-size: 12.5px; color: var(--mute); }
+  .trust b { color: var(--navy); }
+
+  /* ---------- right: what the owner sees ---------- */
+  .ops { background: #131418; color: #E7E9EE; padding: 26px 30px; overflow: hidden; display: grid; grid-template-rows: auto auto 1fr auto; gap: 16px; }
+  .ops h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px; color: #8D93A0; font-weight: 600; display: flex; justify-content: space-between; }
+  .ops h2 .live { color: #7FCBA4; }
+  .ops h2 .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #7FCBA4; margin-right: 7px; vertical-align: 1px; animation: blink 1.6s infinite; }
+  .row2 { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; min-height: 0; }
+  .card { background: #1B1D23; border: 1px solid #262932; border-radius: 12px; padding: 16px 18px; min-height: 0; overflow: hidden; }
+  .card h3 { margin: 0 0 12px; font-size: 13px; color: #AEB3BF; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card h3 .tag { font-size: 11px; color: #6E7482; font-weight: 500; margin-left: auto; }
+  .empty { color: #5B606C; font-size: 13px; }
+  .slack .msg { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid #262932; }
+  .slack .msg:first-of-type { border-top: 0; padding-top: 0; }
+  .slack .av { width: 36px; height: 36px; border-radius: 8px; background: var(--copper); display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px; }
+  .slack .who { font-size: 13px; color: #fff; font-weight: 650; }
+  .slack .who span { color: #6E7482; font-weight: 400; margin-left: 6px; }
+  .slack .hd { margin: 4px 0 6px; font-weight: 700; color: #FFB4A6; font-size: 15px; }
+  .slack .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 13px; color: #C9CDD6; }
+  .slack .grid b { display: block; color: #8D93A0; font-weight: 600; font-size: 11.5px; }
+  .slack blockquote { margin: 8px 0 0; padding-left: 10px; border-left: 3px solid #3A3E49; color: #B7BCC7; font-size: 13px; }
+  .slack .ctx { margin-top: 6px; font-size: 12px; color: #7C8290; }
+  .sms .b { background: #262A33; border-radius: 14px 14px 14px 4px; padding: 9px 12px; font-size: 13px; color: #DDE1E8; margin-bottom: 8px; }
+  .sms .b.out { background: #2B4A3B; border-radius: 14px 14px 4px 14px; }
+  .sms .to { font-size: 11px; color: #6E7482; margin: 0 0 3px 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: #7C8290; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #2B2E37; white-space: nowrap; }
+  td { padding: 8px; border-bottom: 1px solid #23262E; color: #D3D7DF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+  td.n { color: #6E7482; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .pill.e { background: rgba(180,65,47,.22); color: #FFB4A6; }
+  .pill.s { background: rgba(127,203,164,.16); color: #9AD9B8; }
+  .log { font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: #9AA0AC; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .t { color: #7FCBA4; }
+  .new { animation: flash 2.2s ease-out; }
+  @keyframes flash { 0% { background: rgba(199,131,75,.32); } 100% { background: transparent; } }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes blink { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="site">
+    <div class="bar"><i></i><i></i><i></i><div class="url">ridgelineplumbing.com/request-service</div></div>
+    <div class="nav">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#C7834B"/><path d="M6 24 L13 13 L18 19 L22 14 L28 24 Z" fill="#14233A"/><path d="M13 13 L15.5 16.8 L11.2 16.8 Z" fill="#F6F3EE"/></svg>
+        Ridgeline Plumbing &amp; Drain
+      </div>
+      <div class="call">24/7 emergencies <b>(614) 555-0142</b></div>
+    </div>
+    <div class="hero">
+      <h1>Tell us what's going on.<br>We'll take it from here.</h1>
+      <p>Columbus, Dublin, Westerville, Hilliard, Grove City and Worthington. $89 diagnostic, waived when we do the repair.</p>
+    </div>
+    <form id="f" autocomplete="off">
+      <label>Full name<input name="name" required></label>
+      <label>Phone<input name="phone" required></label>
+      <label>Email<input name="email" type="email" required></label>
+      <label>City<select name="city"><option>Columbus</option><option>Dublin</option><option>Westerville</option><option>Hilliard</option><option>Grove City</option><option>Worthington</option></select></label>
+      <label class="wide">Street address<input name="address"></label>
+      <label>Service<select name="service"><option>Leak / burst pipe</option><option>Drain cleaning</option><option>Water heater</option><option>Sewer / main line</option><option>Fixture install</option><option>Something else</option></select></label>
+      <label>Best time<input name="preferred_time" placeholder="e.g. Saturday morning"></label>
+      <label class="wide">What's happening?<textarea name="message" required></textarea></label>
+      <input class="hp" name="company_website" tabindex="-1">
+      <div class="actions"><small>We reply in minutes, day or night.</small><button id="go" type="submit">Request service</button></div>
+    </form>
+    <div class="confirm" id="confirm"><div id="cmsg"></div><div class="meta" id="cmeta"></div></div>
+    <div class="trust"><span><b>Licensed</b> Ohio PL #41872</span><span><b>4.9</b> from 1,200+ reviews</span><span><b>Upfront</b> pricing, no surprise fees</span></div>
+  </section>
+
+  <section class="ops">
+    <h2><span>Behind the form · what the owner sees</span><span class="live">n8n live</span></h2>
+    <div class="row2" style="height:330px">
+      <div class="card slack"><h3>Slack · #dispatch<span class="tag">emergencies</span></h3><div id="slack"><div class="empty">No emergencies yet.</div></div></div>
+      <div class="card sms"><h3>Text messages<span class="tag">Twilio</span></h3><div id="sms"><div class="empty">Nothing sent yet.</div></div></div>
+    </div>
+    <div class="row2" style="grid-template-columns:1fr; min-height:0">
+      <div class="card"><h3>Leads sheet · CRM<span class="tag">standard jobs</span></h3>
+        <table><thead><tr><th>#</th><th>Lead</th><th>Name</th><th>City</th><th>Service</th><th>Est. value</th><th>Status</th></tr></thead><tbody id="crm"></tbody></table>
+        <h3 style="margin-top:18px">Customer inbox<span class="tag">SMTP</span></h3>
+        <table><tbody id="mail"></tbody></table>
+      </div>
+    </div>
+    <div class="card"><h3>Run log<span class="tag">form → done</span></h3><div class="log" id="log"><div class="empty">Waiting for a lead.</div></div></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const seen = new Set();
+const fresh = key => { if (seen.has(key)) return ''; seen.add(key); return booted ? ' new' : ''; };
+let booted = false;
+
+function render(s) {
+  // Slack
+  if (s.alerts.length) $('slack').innerHTML = s.alerts.slice(-2).reverse().map(a => {
+    const b = a.blocks || [];
+    const head = b.find(x => x.type === 'header')?.text?.text || a.text;
+    const f = b.find(x => x.fields)?.fields?.map(x => x.text.split('\n')) || [];
+    const q = b.find(x => x.type === 'section' && x.text)?.text?.text?.replace(/^> /, '') || '';
+    const ctx = b.find(x => x.type === 'context')?.elements?.[0]?.text || '';
+    const t = new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return `<div class="msg${fresh('a' + a.at)}"><div class="av">n8n</div><div><div class="who">Lead bot<span>${t}</span></div>
+      <div class="hd">${esc(head)}</div>
+      <div class="grid">${f.map(([k, v]) => `<div><b>${esc(k.replace(/\*/g, ''))}</b>${esc(v)}</div>`).join('')}</div>
+      <blockquote>${esc(q)}</blockquote><div class="ctx">${esc(ctx)}</div></div></div>`;
+  }).join('');
+  // SMS
+  if (s.sms.length) $('sms').innerHTML = s.sms.slice(-3).reverse().map(m => {
+    const owner = /RIDGELINE EMERGENCY/.test(m.body);
+    return `<div class="${fresh('s' + m.sid)}"><div class="to">${owner ? 'To on-call tech' : 'To customer'} ${esc(m.to)}</div><div class="b${owner ? '' : ' out'}">${esc(m.body)}</div></div>`;
+  }).join('');
+  // CRM
+  $('crm').innerHTML = s.crm.slice(-4).map((r, i, arr) => {
+    const v = r.row, n = s.crm.length - arr.length + i + 2;
+    return `<tr class="${fresh('c' + v[1])}"><td class="n">${n}</td><td>${esc(v[1])}</td><td>${esc(v[2])}</td><td>${esc(v[5])}</td><td>${esc(v[6])}</td><td>${esc(v[7])}</td><td><span class="pill s">${esc(v[10])}</span></td></tr>`;
+  }).join('') || '<tr><td class="empty" colspan="7">No rows yet.</td></tr>';
+  // Mail
+  $('mail').innerHTML = s.emails.slice(0, 3).map(m =>
+    `<tr class="${fresh('m' + m.id)}"><td style="width:220px">${esc(m.to)}</td><td>${esc(m.subject)}</td></tr>`).join('') || '<tr><td class="empty">No email sent yet.</td></tr>';
+  // Log
+  if (s.logs.length) $('log').innerHTML = s.logs.slice(-4).reverse().map(l =>
+    `<div class="${fresh('l' + l.lead_id)}"><span class="t">${(l.elapsed_ms / 1000).toFixed(2)}s</span>  ${esc(l.lead_id)}  <span class="pill ${l.urgency === 'emergency' ? 'e' : 's'}">${esc(l.urgency)}</span>  ${esc(l.service_type)} · ${esc(l.city)} · ${esc(l.actions.join(', '))}</div>`).join('');
+  booted = true;
+}
+async function poll() {
+  try { render(await (await fetch('/api/state')).json()); } catch {}
+  setTimeout(poll, 600);
+}
+poll();
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  $('go').disabled = true; $('go').textContent = 'Sending…';
+  const t0 = performance.now();
+  const r = await fetch('/submit' + location.search, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json();
+  $('go').disabled = false; $('go').textContent = 'Request service';
+  $('cmsg').textContent = j.ok ? j.message : 'Please check: ' + (j.errors || []).join('; ');
+  $('cmeta').textContent = j.ok ? `Reference ${j.lead_id} · handled in ${((performance.now() - t0) / 1000).toFixed(1)} s` : '';
+  $('confirm').classList.add('show');
+});
+</script>
+</body>
+</html>
